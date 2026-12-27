@@ -48,3 +48,25 @@ class Queue(unittest.TestCase):
                     conn.close()
             with ThreadPoolExecutor(4) as pool:
                 self.assertEqual(list(pool.map(worker, "abcd")).count("a"), 1)
+
+
+class AdditionalCoverage(unittest.TestCase):
+    def test_heartbeat(self):
+        db = c.connect(":memory:")
+        c.load(db, [{"name":"x","prompt":"x"}])
+        with patch("time.time", return_value=100):
+            job = c.claim(db, "first", 30)
+            self.assertEqual(c.renew(db, job["lease"], 60)["expires"], 160)
+            self.assertEqual(c.renew(db, job["lease"], 10)["expires"], 160)
+        with patch("time.time", return_value=160):
+            with self.assertRaises(ValueError):
+                c.renew(db, job["lease"])
+            self.assertEqual(c.claim(db, "second")["job"], "x")
+
+    def test_completed(self):
+        db = c.connect(":memory:")
+        c.load(db, [{"name":"x","prompt":"x"}])
+        token = c.claim(db, "worker")["lease"]
+        c.finish(db, token, "done")
+        with self.assertRaises(ValueError):
+            c.renew(db, token)

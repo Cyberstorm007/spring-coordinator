@@ -51,3 +51,8 @@ One connection per worker on the same trusted host. Claims serialize in SQLite. 
 ## Development
 
 Add a heartbeat to renew active leases and a regression test for stale renewals. Read [CONTRIBUTING.md](CONTRIBUTING.md) before opening a pull request. Released under the [MIT license](LICENSE).
+
+
+## Long-running tasks
+
+Run `python3 coordinator.py renew --seconds 600` with a JSON object containing lease on standard input. This requires SQLite 3.35 or newer. Python workers can call `renew(db, token, 600)` periodically before expiry. The returned expires timestamp is at least 600 seconds from now. Renewal never shortens a lease. If renewal fails, stop work and discard the stale result.

@@ -66,6 +66,21 @@ def claim(db, worker, seconds=300):
                 "lease": token, "expires": now+seconds}
 
 
+def renew(db, token, seconds=300):
+    """Ensure a live lease has at least seconds remaining."""
+    if type(seconds) is not int or not 1 <= seconds <= 86400:
+        raise ValueError("renew for 1 to 86400 seconds")
+    with db:
+        db.execute("BEGIN IMMEDIATE")
+        now = time.time()
+        row = db.execute("""UPDATE jobs SET expiry=max(expiry,?)
+                            WHERE token=? AND expiry>? AND result IS NULL
+                            RETURNING expiry""", (now+seconds, token, now)).fetchone()
+        if row is None:
+            raise ValueError("invalid or expired lease")
+        return {"expires": row[0]}
+
+
 def finish(db, token, result=None):
     with db:
         db.execute("BEGIN IMMEDIATE")
@@ -107,6 +122,7 @@ if __name__ == "__main__":
     worker.add_argument("worker")
     worker.add_argument("--seconds", type=int, default=300)
     sub.add_parser("status")
+    sub.add_parser("renew").add_argument("--seconds", type=int, default=300)
     sub.add_parser("demo")
     for cmd in ["done", "release"]:
         sub.add_parser(cmd, help="read lease and optional result as JSON from stdin")
@@ -121,6 +137,9 @@ if __name__ == "__main__":
                     output = load(db, json.load(stream))
             elif a.command == "claim":
                 output = claim(db, a.worker, a.seconds)
+            elif a.command == "renew":
+                import sys
+                output = renew(db, json.load(sys.stdin)["lease"], a.seconds)
             elif a.command == "status":
                 output = status(db)
             else:

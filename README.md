@@ -34,6 +34,16 @@ In GitHub Actions, write counts to the job summary with `spring-coordinator --db
 
 The async adapter `await run_one(db, worker, handler, seconds=300)` in `spring_coordinator.integrations` runs one coroutine and renews the lease every third of its duration. Return a string. Exceptions release the lease for another attempt. No work returns False. Use cooperative, cancellation-aware handlers, one connection per worker, and idempotent side effects. A blocked event loop can miss renewal. See [the example worker](https://github.com/Cyberstorm007/spring-coordinator/blob/main/examples/worker.py).
 
+### Retry an expired lease
+
+Run the [lease-retry example](examples/retry_expired.py) from a source checkout:
+
+```sh
+python -m examples.retry_expired
+```
+
+It uses a temporary SQLite queue, one connection per simulated worker, and a controlled clock so no lease wait or external service is needed. Worker B cannot claim the job before worker A's five-second lease expires, then claims it exactly at expiry. A stale result from A is rejected; B finishes the job. The printed JSON shows `final_state: done` and `attempts: 2` without lease tokens. The clock replacement is for this example only; real workers use the actual clock and must discard results from expired leases.
+
 ## Run the offline example
 
 Use Python 3.11 or newer. All dependencies are in the standard library. Download and extract the source or use Git.

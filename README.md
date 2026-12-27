@@ -4,6 +4,36 @@ Coordinate independent local workers through an SQLite task queue with prerequis
 
 [![Tests](https://github.com/Cyberstorm007/spring-coordinator/actions/workflows/tests.yml/badge.svg)](https://github.com/Cyberstorm007/spring-coordinator/actions/workflows/tests.yml)
 
+## Install and explore
+
+Spring Coordinator 0.2.0 runs on one computer with Python 3.11+ and SQLite 3.35+. It has no third-party runtime dependencies. Install from the repository with `python -m pip install .` after cloning, or install directly from GitHub.
+
+```sh
+python -m pip install "git+https://github.com/Cyberstorm007/spring-coordinator.git@main"
+spring-coordinator demo
+spring-coordinator dashboard --sample
+```
+
+Open the printed loopback URL. The six-job synthetic queue includes ready, running, blocked and completed work. Click a state to filter jobs, search by name, inspect prerequisites or sort by attempts and remaining lease time. Stop the server with Ctrl+C. The sample uses an in-memory database and discards all data on exit.
+
+For live data use `spring-coordinator --db queue.db dashboard` after loading a queue. The dashboard reads state every three seconds. It does not expose worker names, prompts, results or tokens. **Job names and dependencies remain visible.** Use opaque job identifiers. Keep the URL local and do not forward the port. To write a standalone report, append `--export snapshot.html`. The file is static, works offline and will not overwrite an existing file.
+
+## GitHub and Python integrations
+
+Run these commands in a checkout. Use a fresh database path for each import.
+
+```sh
+spring-coordinator --db sample.db import-issues examples/issues.json
+spring-coordinator --db sample.db summary
+python -m examples.worker
+```
+
+For an authorized repository, use `gh issue list --state open --json number,title > issues.json` with the optional GitHub CLI. Import that file in place of the fixture. Each issue becomes a job named issue-N. Titles are untrusted prompts, never shell commands. Duplicate job names roll back the batch. The adapter only reads exported files. It does not edit issues or post comments.
+
+In GitHub Actions, write counts to the job summary with `spring-coordinator --db sample.db summary >> "$GITHUB_STEP_SUMMARY"`. This omits job names and content. See the test workflow for a working example.
+
+The async adapter `await run_one(db, worker, handler, seconds=300)` in `spring_coordinator.integrations` runs one coroutine and renews the lease every third of its duration. Return a string. Exceptions release the lease for another attempt. No work returns False. Use cooperative, cancellation-aware handlers, one connection per worker, and idempotent side effects. A blocked event loop can miss renewal. See [the example worker](https://github.com/Cyberstorm007/spring-coordinator/blob/main/examples/worker.py).
+
 ## Run the offline example
 
 Use Python 3.11 or newer. All dependencies are in the standard library. Download and extract the source or use Git.
@@ -50,7 +80,7 @@ One connection per worker on the same trusted host. Claims serialize in SQLite. 
 
 ## Development
 
-Add a dry-run command to report the critical path in a dependency graph. Read [CONTRIBUTING.md](CONTRIBUTING.md) before opening a pull request. Released under the [MIT license](LICENSE).
+Browse [open tasks](https://github.com/Cyberstorm007/spring-coordinator/issues) and propose a change. Read [CONTRIBUTING.md](CONTRIBUTING.md) before opening a pull request. Released under the [MIT license](LICENSE).
 
 
 ## Long-running tasks

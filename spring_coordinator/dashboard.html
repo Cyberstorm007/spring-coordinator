@@ -1,0 +1,78 @@
+<!doctype html>
+<!-- Cyberstorm007 | github.com/Cyberstorm007 -->
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Spring Coordinator · Queue</title>
+<style>
+*{box-sizing:border-box}body{margin:0;color:#152e32;background:#f5f7f6;font:15px system-ui,sans-serif}
+header{background:#123436;color:white}main,header div{max-width:1120px;margin:auto;padding:25px}
+header div,.bar{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+header b{font-size:18px;letter-spacing:-.5px}header b:before{content:"◈";color:#97ecba;margin-right:10px}
+#mode{color:#b2eecb;font:13px monospace}h1{font-size:36px;letter-spacing:-1.4px;margin:8px 0}
+p{color:#516465;margin:6px 0}#stats{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin:24px 0}
+button,input,select{font:inherit;border:1px solid #cbd8d5;border-radius:9px;background:white;color:inherit;padding:10px 14px}
+button{cursor:pointer}button:hover,button[aria-pressed=true]{border-color:#167561;box-shadow:0 0 0 1px #167561}
+#stats button{text-align:left;padding:18px}strong{display:block;font-size:32px;margin-top:6px}
+i{display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--c);margin-right:8px}
+.running{--c:#2475dc}.ready{--c:#009877}.blocked{--c:#d18c24}.done{--c:#758889}
+#track{height:7px;background:#dae5e1;border-radius:6px;overflow:hidden;margin:10px 0}#progress{height:100%;background:#178369}
+section{border:1px solid #dbe3e1;background:white;border-radius:12px;overflow:hidden}
+section .bar{padding:16px}input{width:min(280px,100%)}table{width:100%;border-collapse:collapse;text-align:left;white-space:nowrap}
+td,th{padding:16px;border-top:1px solid #e5eae8}th{background:#f7faf9;color:#516465;font-size:12px;text-transform:uppercase;letter-spacing:1px}
+td:first-child{font-family:monospace;font-weight:bold}td:nth-child(2){text-transform:capitalize}
+footer{margin-top:18px;font-size:13px;color:#546c69}#count{font-size:13px}details{white-space:normal;min-width:160px}summary{cursor:pointer}
+@media(max-width:620px){#stats{grid-template-columns:repeat(2,1fr)}main,header div{padding:16px}h1{font-size:28px}td,th{padding:12px}}
+</style>
+<header><div><b>Spring Coordinator</b><span id="mode" role="status"></span></div></header>
+<main><div class="bar"><h1>Queue overview</h1><span id="total"></span></div>
+<div id="track"><div id="progress"></div></div>
+<div id="stats"></div>
+<section><div class="bar"><input id="search" type="search" placeholder="Search job names" aria-label="Search job names">
+<select id="sort" aria-label="Sort jobs"><option value="name">Job name</option><option value="attempts">Most attempts</option><option value="seconds">Lease ending first</option></select>
+<span id="count"></span><button id="reset">Clear filters</button></div>
+<div style="overflow:auto"><table><thead><tr><th>Job</th><th>State</th><th>Attempts</th><th>Lease left</th><th>Dependencies</th></tr></thead><tbody id="rows"></tbody></table></div></section>
+<footer>Read-only · Job names are visible. Prompts, worker names, results and lease tokens are omitted.</footer></main>
+<script>
+const el=id=>document.getElementById(id),live=__LIVE__;
+let rows=__ROWS__,filter='';
+const states=['ready','running','blocked','done'];
+for(const s of states){
+ const b=document.createElement('button');b.className=s;
+ b.append(document.createElement('i'),s[0].toUpperCase()+s.slice(1),document.createElement('strong'));
+ b.onclick=()=>{filter=filter===s?'':s;draw()};el('stats').append(b)
+}
+const expanded=new Set();
+function draw(){
+ const complete=rows.filter(r=>r.state==='done').length;
+ el('total').textContent=complete+' of '+rows.length+' completed';
+ el('progress').style.width=(100*complete/(rows.length||1))+'%';
+ for(const b of el('stats').children){
+  b.lastChild.textContent=rows.filter(r=>r.state===b.className).length;
+  b.setAttribute('aria-pressed',String(filter===b.className))
+ }
+ const query=el('search').value.trim().toLowerCase(),sort=el('sort').value;
+ const view=rows.filter(r=>(!filter||r.state===filter)&&r.name.toLowerCase().includes(query));
+ if(sort==='attempts')view.sort((a,b)=>b.attempts-a.attempts);
+ if(sort==='seconds')view.sort((a,b)=>(a.seconds||Infinity)-(b.seconds||Infinity));
+ el('count').textContent=view.length+' shown';el('rows').replaceChildren();
+ for(const r of view){
+  const tr=el('rows').insertRow();tr.insertCell().textContent=r.name;
+  const cell=tr.insertCell();cell.className=r.state;cell.append(document.createElement('i'),r.state);
+  tr.insertCell().textContent=r.attempts;tr.insertCell().textContent=r.state==='running'?Math.ceil(r.seconds)+' s':'—';
+  const deps=tr.insertCell();if(!r.needs.length){deps.textContent='None';continue}
+  const d=document.createElement('details'),s=document.createElement('summary');
+  s.textContent=r.waiting.length?r.waiting.length+' pending':r.needs.length+' complete';
+  d.append(s);for(const n of r.needs){const p=document.createElement('p');p.textContent=(r.waiting.includes(n)?'Waiting · ':'Done · ')+n;d.append(p)}
+  d.open=expanded.has(r.name);d.ontoggle=()=>d.open?expanded.add(r.name):expanded.delete(r.name);deps.append(d)
+ }
+ if(!view.length){const c=el('rows').insertRow().insertCell();c.colSpan=5;c.textContent=rows.length?'No matching jobs':'Queue is empty'}
+}
+el('search').oninput=draw;el('sort').onchange=draw;
+el('reset').onclick=()=>{el('search').value='';filter='';el('sort').value='name';draw()};
+draw();el('mode').textContent=live?'● Live · local queue':'Offline snapshot';
+async function refresh(){
+ try{const res=await fetch('jobs',{cache:'no-store',signal:AbortSignal.timeout(5000)});if(!res.ok)throw Error();rows=await res.json();draw();el('mode').textContent='● Live · '+new Date().toLocaleTimeString()}
+ catch{el('mode').textContent='Disconnected · showing last update'}
+ setTimeout(refresh,3000)
+}
+if(live)setTimeout(refresh,3000);
+</script></html>

@@ -11,3 +11,8 @@ local/
 !example.csv
 local-exclusions.txt
 history.csv
+build/
+dist/
+*.egg-info/
+snapshot.html
+actual.json

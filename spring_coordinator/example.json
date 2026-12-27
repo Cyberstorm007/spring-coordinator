@@ -1,0 +1,5 @@
+[
+  {"name":"columns","prompt":"Count columns in the supplied sample."},
+  {"name":"rows","prompt":"Count rows in the supplied sample."},
+  {"name":"summary","prompt":"Combine both counts.","needs":["columns","rows"]}
+]

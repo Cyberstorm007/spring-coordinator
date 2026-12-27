@@ -1,0 +1,3 @@
+# Cyberstorm007 | github.com/Cyberstorm007
+include coordinator.py test*.py example.json report.json CONTRIBUTING.md
+recursive-include examples *.py *.json

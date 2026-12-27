@@ -1,0 +1,28 @@
+# Cyberstorm007 | github.com/Cyberstorm007
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "spring-coordinator"
+version = "0.2.0"
+description = "Coordinate local SQLite jobs with dependency tracking, renewable leases and a browser dashboard"
+readme = "README.md"
+requires-python = ">=3.11"
+authors = [{name = "Cyberstorm007"}]
+license = "MIT"
+license-files = ["LICENSE"]
+dependencies = []
+
+[project.scripts]
+spring-coordinator = "spring_coordinator:main"
+
+[project.urls]
+Homepage = "https://github.com/Cyberstorm007/spring-coordinator"
+Issues = "https://github.com/Cyberstorm007/spring-coordinator/issues"
+
+[tool.setuptools]
+packages = ["spring_coordinator"]
+
+[tool.setuptools.package-data]
+spring_coordinator = ["example.json", "dashboard.html"]

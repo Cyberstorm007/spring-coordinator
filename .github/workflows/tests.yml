@@ -18,3 +18,20 @@ jobs:
           python-version: ${{ matrix.python }}
       - run: python -m unittest -v
       - run: python coordinator.py demo > actual.json && diff -u report.json actual.json
+      - run: python -m examples.worker
+      - run: python -m pip install --no-deps .
+      - name: Check installed package outside checkout
+        run: |
+          cd "$RUNNER_TEMP"
+          spring-coordinator demo
+          spring-coordinator dashboard --sample --export snapshot.html
+      - name: Exercise the GitHub adapters on fixtures
+        run: |
+          python coordinator.py import-issues examples/issues.json
+          python coordinator.py summary >> "$GITHUB_STEP_SUMMARY"
+      - name: Browser smoke test
+        if: matrix.python == '3.12'
+        run: |
+          python -m pip install playwright
+          spring-coordinator dashboard --sample --export /tmp/sc-preview.html
+          python checks/dashboard.py

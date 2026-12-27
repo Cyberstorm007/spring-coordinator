@@ -1,3 +1,4 @@
+# Cyberstorm007 | github.com/Cyberstorm007
 """Local SQLite task queue for cooperating workers."""
 import argparse
 import json

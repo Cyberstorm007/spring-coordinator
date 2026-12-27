@@ -1,6 +1,6 @@
 # Contributing to Spring Coordinator
 
-Add a heartbeat to renew active leases and a regression test for stale renewals.
+Add a dry-run command to report the critical path in a dependency graph.
 
 Start with a small synthetic input and the expected output. In a branch from main, write a failing unittest, make the change, then run `python3 -m unittest -v` and `python3 coordinator.py demo`. Update the example and report together if behavior changes.
 

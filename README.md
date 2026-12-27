@@ -50,7 +50,7 @@ One connection per worker on the same trusted host. Claims serialize in SQLite. 
 
 ## Development
 
-Add a heartbeat to renew active leases and a regression test for stale renewals. Read [CONTRIBUTING.md](CONTRIBUTING.md) before opening a pull request. Released under the [MIT license](LICENSE).
+Add a dry-run command to report the critical path in a dependency graph. Read [CONTRIBUTING.md](CONTRIBUTING.md) before opening a pull request. Released under the [MIT license](LICENSE).
 
 
 ## Long-running tasks

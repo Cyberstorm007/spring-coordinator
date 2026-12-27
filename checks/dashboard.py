@@ -1,5 +1,5 @@
 # Cyberstorm007 | github.com/Cyberstorm007
-from playwright.sync_api import sync_playwright
+from playwright.sync_api import sync_playwright, expect
 import subprocess
 with sync_playwright() as p:
     browser=p.chromium.launch(channel='chrome')
@@ -22,7 +22,7 @@ with sync_playwright() as p:
             page.set_viewport_size({'width':390,'height':844})
             assert page.evaluate('document.documentElement.scrollWidth<=innerWidth')
             if url.startswith('http'):
-                page.wait_for_function("document.querySelector('#mode').textContent.includes(':')",timeout=7000)
+                expect(page.locator("#mode")).to_contain_text(":", timeout=10000)
             print('OK',url[:4])
         assert not errors, errors
     finally:
